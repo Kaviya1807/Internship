@@ -1,10 +1,16 @@
+
 import csv
 from pathlib import Path
-from fastapi import APIRouter, HTTPException
+
+from fastapi import APIRouter, HTTPException, status
+from schemas import StudentIn
 
 router = APIRouter()
 
 CSV_FILE = Path(__file__).resolve().parent.parent / "clean.csv"
+
+# Store newly created students
+new_students = []
 
 
 def load_students():
@@ -46,3 +52,26 @@ def get_student(student_id: int):
         status_code=404,
         detail="Student not found"
     )
+
+
+@router.post(
+    "/students",
+    response_model=StudentIn,
+    status_code=status.HTTP_201_CREATED
+)
+def create_student(student: StudentIn):
+
+    # Check existing students
+    existing_students = load_students() + new_students
+
+    for existing in existing_students:
+        if existing["name"].lower() == student.name.lower():
+            raise HTTPException(
+                status_code=400,
+                detail="Student already exists"
+            )
+
+    # Save new student
+    new_students.append(student.model_dump())
+
+    return student
