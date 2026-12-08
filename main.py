@@ -1,4 +1,5 @@
-
+import joblib
+from pydantic import BaseModel
 import logging
 
 from fastapi import FastAPI, Depends, HTTPException
@@ -116,4 +117,27 @@ def create_message(
 @app.get("/messages/", response_model=list[MessageResponse])
 def get_messages(db: Session = Depends(get_db)):
     return db.query(Message).all()
+# Load trained NLP model
+spam_model = joblib.load("spam_model.joblib")
+tfidf_vectorizer = joblib.load("tfidf_vectorizer.joblib")
 
+
+# Request schema
+class TextRequest(BaseModel):
+    text: str
+
+
+# Text classification API
+@app.post("/classify-text")
+def classify_text(request: TextRequest):
+
+    cleaned_text = request.text.lower()
+
+    text_vector = tfidf_vectorizer.transform([cleaned_text])
+
+    prediction = spam_model.predict(text_vector)[0]
+
+    return {
+        "message": request.text,
+        "prediction": prediction
+    }
