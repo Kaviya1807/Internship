@@ -1,3 +1,15 @@
+import os
+from dotenv import load_dotenv
+from google import genai
+from fastapi.responses import StreamingResponse, FileResponse
+
+load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+
+client = genai.Client(api_key=api_key) if api_key else None
+
+MODEL_NAME = "gemini-3.5-flash-lite"
 import joblib
 from pydantic import BaseModel
 import logging
@@ -141,3 +153,84 @@ def classify_text(request: TextRequest):
         "message": request.text,
         "prediction": prediction
     }
+# AI Chatbot API
+@app.post("/chat")
+def chat(request: TextRequest, db: Session = Depends(get_db)):
+
+    if client is None:
+        reply = "Hello! I am KaviyaBot. How can I help you?"
+
+    else:
+        history = db.query(Message).order_by(
+            Message.id.desc()
+        ).limit(10).all()
+
+        contents = []
+
+        for msg in reversed(history):
+            contents.append({
+                "role": "user",
+                "parts": [{"text": msg.user_message}]
+            })
+            contents.append({
+                "role": "model",
+                "parts": [{"text": msg.bot_response}]
+            })
+
+        contents.append({
+            "role": "user",
+            "parts": [{"text": request.text}]
+        })
+
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=contents,
+            config={
+                "system_instruction": "You are KaviyaBot, a helpful AI assistant.",
+                "temperature": 0.7,
+                "max_output_tokens": 500
+            }
+        )
+
+        reply = response.text or "Sorry, I could not generate a reply."
+
+    new_message = Message(
+        user_message=request.text,
+        bot_response=reply
+    )
+
+    db.add(new_message)
+    db.commit()
+
+    return {
+        "user_message": request.text,
+        "bot_response": reply
+    }
+@app.post("/chat/stream")
+def chat_stream(request: TextRequest):
+
+    def generate():
+        if client is None:
+            yield "Hello! I am KaviyaBot."
+            return
+
+        try:
+            response = client.models.generate_content_stream(
+                model=MODEL_NAME,
+                contents=request.text
+            )
+
+            for chunk in response:
+                if chunk.text:
+                    yield chunk.text
+
+        except Exception:
+            yield "Sorry, something went wrong."
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/plain"
+    )
+@app.get("/chat-page")
+def chat_page():
+    return FileResponse("static/index.html")

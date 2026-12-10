@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>KaviyaBot</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f0f2f5;
+            text-align: center;
+        }
+        .chatbox {
+            width: 400px;
+            margin: 50px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        #messages {
+            height: 350px;
+            overflow-y: auto;
+            text-align: left;
+            margin-bottom: 15px;
+        }
+        input {
+            width: 70%;
+            padding: 10px;
+        }
+        button {
+            padding: 10px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="chatbox">
+    <h2>KaviyaBot 🤖</h2>
+
+    <div id="messages"></div>
+
+    <input type="text" id="message" placeholder="Type your message">
+    <button onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+async function sendMessage() {
+    const input = document.getElementById("message");
+    const messages = document.getElementById("messages");
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    messages.innerHTML += `<p><b>You:</b> ${text}</p>`;
+    input.value = "";
+
+    const response = await fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text: text})
+    });
+
+    const data = await response.json();
+
+    messages.innerHTML += `<p><b>KaviyaBot:</b> ${data.bot_response}</p>`;
+}
+</script>
+
+</body>
+</html>
