@@ -12,59 +12,37 @@ data = {
     "Result": [0, 0, 0, 0, 0, 1, 1, 1, 1, 1,
                0, 0, 0, 1, 1, 1, 1, 1, 0, 1]
 }
-
 df = pd.DataFrame(data)
-
 print("STUDENT DATASET")
 print(df)
-
 print("\nPass/Fail Count")
 print(df["Result"].value_counts())
-
 from sklearn.model_selection import train_test_split
 from sklearn.linear_model import LogisticRegression
-
-# Features and Target
 X = df[["Study_Hours", "Attendance", "Previous_Marks"]]
 y = df["Result"]
-
-# Split dataset
 X_train, X_test, y_train, y_test = train_test_split(
     X, y, test_size=0.2, random_state=42, stratify=y
 )
-
-# Train Logistic Regression
 model = LogisticRegression(max_iter=1000)
 model.fit(X_train, y_train)
-
-# Predict
 y_pred = model.predict(X_test)
-
 print("\nLOGISTIC REGRESSION RESULTS")
 print("Actual Results:", y_test.values)
 print("Predicted Results:", y_pred)
-
 print("\nLogistic Regression completed!")
-
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
-
-# Decision Tree Model
 dt_model = DecisionTreeClassifier(random_state=42)
 dt_model.fit(X_train, y_train)
-
 dt_pred = dt_model.predict(X_test)
-
 print("\nDECISION TREE RESULTS")
 print("Actual:", y_test.values)
 print("Predicted:", dt_pred)
-
-# Random Forest Model
 rf_model = RandomForestClassifier(
     n_estimators=100,
     random_state=42
 )
-
 rf_model.fit(X_train, y_train)
 
 rf_pred = rf_model.predict(X_test)
@@ -75,7 +53,7 @@ print("Predicted:", rf_pred)
 
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
-# Compare all three models
+
 models = {
     "Logistic Regression": y_pred,
     "Decision Tree": dt_pred,

@@ -12,8 +12,6 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import StreamingResponse, FileResponse
 from sqlalchemy.orm import Session
 
-from sklearn.metrics.pairwise import cosine_similarity
-
 from database import Base, engine, get_db
 from models import Note, Message
 from schemas import NoteCreate, NoteResponse, MessageCreate, MessageResponse
@@ -42,7 +40,7 @@ Base.metadata.create_all(bind=engine)
 
 
 # FastAPI
-app = FastAPI(title="AI/ML Internship API")
+app = FastAPI(title="AI/ML Internship Final Project")
 
 
 # Request schemas
@@ -57,7 +55,16 @@ class TextRequest(BaseModel):
 # Home
 @app.get("/")
 def home():
-    return {"message": "Notes API is working"}
+    return {"message": "AI/ML Application is working"}
+
+
+# Health Check API
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "message": "AI/ML application is running"
+    }
 
 
 # RAG Document Q&A API
@@ -233,7 +240,23 @@ def classify_text(request: TextRequest):
 
     return {
         "message": request.text,
-        "prediction": prediction
+        "prediction": str(prediction)
+    }
+
+
+# ML Prediction API
+@app.post("/predict")
+def predict(request: TextRequest):
+
+    cleaned_text = request.text.lower()
+
+    text_vector = tfidf_vectorizer.transform([cleaned_text])
+
+    prediction = spam_model.predict(text_vector)[0]
+
+    return {
+        "input": request.text,
+        "prediction": str(prediction)
     }
 
 
@@ -291,6 +314,17 @@ def chat(request: TextRequest, db: Session = Depends(get_db)):
         "user_message": request.text,
         "bot_response": reply
     }
+
+
+# Chat History API
+@app.get("/history")
+def history(db: Session = Depends(get_db)):
+
+    messages = db.query(Message).order_by(
+        Message.id.desc()
+    ).all()
+
+    return messages
 
 
 # Streaming Chatbot API

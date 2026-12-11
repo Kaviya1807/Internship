@@ -1,68 +1,177 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>KaviyaBot</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KaviyaBot - AI Assistant</title>
+
     <style>
         body {
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             background: #f0f2f5;
-            text-align: center;
+            margin: 0;
         }
+
         .chatbox {
-            width: 400px;
-            margin: 50px auto;
+            width: 90%;
+            max-width: 500px;
+            margin: 40px auto;
             background: white;
             padding: 20px;
-            border-radius: 10px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ccc;
         }
+
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+
         #messages {
-            height: 350px;
+            height: 400px;
             overflow-y: auto;
-            text-align: left;
-            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
         }
+
+        .message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 10px;
+            max-width: 80%;
+            overflow-wrap: anywhere;
+        }
+
+        .user {
+            background: #d1e7ff;
+            margin-left: auto;
+        }
+
+        .bot {
+            background: #e8e8e8;
+            margin-right: auto;
+        }
+
+        .error {
+            color: red;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
         input {
-            width: 70%;
-            padding: 10px;
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
         }
+
         button {
-            padding: 10px;
+            padding: 12px 18px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
             cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
     </style>
 </head>
+
 <body>
 
 <div class="chatbox">
+
     <h2>KaviyaBot 🤖</h2>
 
     <div id="messages"></div>
 
-    <input type="text" id="message" placeholder="Type your message">
-    <button onclick="sendMessage()">Send</button>
+    <div id="loading" hidden>
+        KaviyaBot is typing...
+    </div>
+
+    <div class="input-area">
+        <input
+            type="text"
+            id="message"
+            placeholder="Type your message"
+        >
+
+        <button id="sendButton" onclick="sendMessage()">
+            Send
+        </button>
+    </div>
+
 </div>
 
 <script>
+
 async function sendMessage() {
+
     const input = document.getElementById("message");
     const messages = document.getElementById("messages");
+    const loading = document.getElementById("loading");
+    const button = document.getElementById("sendButton");
+
     const text = input.value.trim();
 
-    if (!text) return;
+    if (!text || button.disabled) return;
 
-    messages.innerHTML += `<p><b>You:</b> ${text}</p>`;
+    const userMessage = document.createElement("div");
+    userMessage.className = "message user";
+    userMessage.textContent = "You: " + text;
+    messages.appendChild(userMessage);
+
     input.value = "";
 
-    const response = await fetch("/chat", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({text: text})
-    });
+    loading.hidden = false;
+    button.disabled = true;
 
-    const data = await response.json();
+    try {
 
-    messages.innerHTML += `<p><b>KaviyaBot:</b> ${data.bot_response}</p>`;
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({text: text})
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        const botMessage = document.createElement("div");
+        botMessage.className = "message bot";
+        botMessage.textContent = "KaviyaBot: " + data.bot_response;
+        messages.appendChild(botMessage);
+
+    } catch (error) {
+
+        const errorMessage = document.createElement("div");
+        errorMessage.className = "message error";
+        errorMessage.textContent = "Error: Unable to connect to chatbot.";
+        messages.appendChild(errorMessage);
+
+    } finally {
+
+        loading.hidden = true;
+        button.disabled = false;
+        messages.scrollTop = messages.scrollHeight;
+
+    }
 }
+
 </script>
 
 </body>
